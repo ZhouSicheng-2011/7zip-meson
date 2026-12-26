@@ -433,6 +433,13 @@ sources_target = files(
 # =====================================================================
 # ASM 探测
 # =====================================================================
+# ASM support policy:
+#   - MSVC Windows: ml / ml64 (x86/x64), armasm / armasm64 (ARM/ARM64)
+#   - ARM64 (MSVC): LzmaDecOpt.S via clang-cl
+#   - ARM64 (POSIX/MinGW clang): LzmaDecOpt.S via cc
+#   - x86/x64 non-MSVC (Linux, macOS, BSD, MinGW): asmc only
+#     (asmc-linux is accepted as an alias; uasm / jwasm are NOT supported)
+
 asm_kind = 'none'
 asm_tool = disabler()
 
@@ -464,23 +471,17 @@ if not use_asm_opt.disabled()
       endif
     endif
   elif is_x86_any
-    foreach nm : ['asmc', 'asmc-linux', 'uasm', 'jwasm']
-      t = find_program(nm, required: false)
-      if t.found()
-        asm_tool = t
-        if nm == 'jwasm'
-          asm_kind = 'jwasm'
-        else
-          asm_kind = 'asmc'
-        endif
-        break
-      endif
-    endforeach
+    # 非 MSVC：asmc（或 asmc-linux 别名）唯一支持。uasm / jwasm 不再探测。
+    t = find_program('asmc', 'asmc-linux', required: false)
+    if t.found()
+      asm_tool = t
+      asm_kind = 'asmc'
+    endif
   endif
 endif
 
 if asm_kind != 'none'
-  message('Assembler: ' + asm_kind + ' (' + asm_tool.path() + ')')
+  message('Assembler: ' + asm_kind + ' (' + asm_tool.full_path() + ')')
 endif
 
 # =====================================================================
@@ -489,14 +490,14 @@ endif
 aflags = []
 if asm_kind in ['ml64', 'ml']
   aflags = ['/nologo', '/c']
-elif asm_kind in ['asmc', 'jwasm']
+elif asm_kind in ['asmc']
   aflags = ['-nologo', '-c']
   if is_posix
-    aflags += ['-fpic']
+    aflags += '-fPIC'
   endif
   if is_x64
     if is_mingw
-      aflags += ['-win64']
+      aflags += '-win64'
     else
       aflags += ['-elf64', '-DABI_LINUX']
     endif
@@ -522,7 +523,7 @@ asm_objs       = []
 c_opt_sources  = []
 c_extra_args   = []   # 全局 C 宏（用于 Z7_LZMA_DEC_OPT）
 
-asm_x86_ok = is_x86_any and (asm_kind in ['ml64', 'ml', 'asmc', 'jwasm'])
+asm_x86_ok = is_x86_any and (asm_kind in ['ml64', 'ml', 'asmc'])
 asm_x64_only = is_x64 and (asm_kind in ['ml64', 'asmc'])
 
 # CrcOpt
@@ -569,8 +570,8 @@ else
   c_opt_sources += files('C/Sort.c')
 endif
 
-# AesOpt：JWasm 不支持 AES → 走 C
-if asm_x86_ok and asm_kind != 'jwasm'
+# AesOpt
+if asm_x86_ok
   asm_objs += custom_target('asm_AesOpt',
     input: 'Asm/x86/AesOpt.asm',
     output: 'AesOpt.' + obj_ext,
