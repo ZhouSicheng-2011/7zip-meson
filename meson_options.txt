@@ -1,0 +1,17 @@
+option('use_asm', type: 'feature', value: 'auto',
+  description: 'Enable x86/x64 assembly (asmc/uasm/jwasm on POSIX/MinGW, ml64/ml on MSVC). ARM64 uses .S via cc/clang-cl.')
+
+option('st_mode', type: 'boolean', value: false,
+  description: 'Single-thread build (-DZ7_ST)')
+
+option('rar', type: 'boolean', value: true,
+  description: 'Enable RAR archive handler')
+
+option('rar_compress', type: 'boolean', value: true,
+  description: 'Enable RAR decompression codecs')
+
+option('external_codecs', type: 'boolean', value: true,
+  description: 'Define Z7_EXTERNAL_CODECS (Format7zF default)')
+
+option('macos_output_so', type: 'boolean', value: true,
+  description: 'On macOS, output 7z.so instead of 7z.dylib (matches original makefile)')
