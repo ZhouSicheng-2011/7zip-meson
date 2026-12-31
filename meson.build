@@ -493,7 +493,7 @@ if asm_kind in ['ml64', 'ml']
 elif asm_kind in ['asmc']
   aflags = ['-nologo', '-c']
   if is_posix
-    aflags += '-fPIC'
+    aflags += '-fpic'
   endif
   if is_x64
     if is_mingw
